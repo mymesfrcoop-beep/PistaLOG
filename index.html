@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>PistaLog - Diario de Espada</title>
+
+  <!-- Ajustes PWA / iPhone (iOS Safari) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PistaLog">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #1a2540;
+      --border: #253456;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --blue-glow: rgba(59, 130, 246, 0.25);
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: none;
+      min-height: 100vh;
+    }
+
+    /* Evita zoom automático en iOS Safari al enfocar inputs */
+    input, select, textarea, button {
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) 10px calc(14px + var(--safe-left));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-sm.accent {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    main {
+      padding: 14px calc(14px + var(--safe-right)) calc(88px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .kpi .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi .value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .kpi .sub {
+      font-size: 11px;
+      color: var(--emerald);
+      margin-top: 2px;
+    }
+
+    label.field {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 4px;
+      font-weight: 600;
+    }
+
+    input[type="text"], input[type="date"], input[type="number"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-glow);
+    }
+
+    textarea { resize: vertical; min-height: 68px; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .emoji-scale {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .emoji-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1.1;
+      transition: transform 0.1s;
+    }
+
+    .emoji-btn span {
+      display: block;
+      font-size: 10px;
+      margin-top: 3px;
+    }
+
+    .emoji-btn.selected {
+      transform: scale(1.03);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .emoji-btn[data-val="1"].selected { background: rgba(244, 63, 94, 0.25); border-color: var(--rose); }
+    .emoji-btn[data-val="2"].selected { background: rgba(249, 115, 22, 0.25); border-color: #f97316; }
+    .emoji-btn[data-val="3"].selected { background: rgba(245, 158, 11, 0.25); border-color: var(--amber); }
+    .emoji-btn[data-val="4"].selected { background: rgba(59, 130, 246, 0.25); border-color: var(--blue); }
+    .emoji-btn[data-val="5"].selected { background: rgba(16, 185, 129, 0.25); border-color: var(--emerald); }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      color: var(--rose);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .tags-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .tag {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tag.active {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border-color: var(--blue);
+    }
+
+    .list-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 8px;
+    }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    .badge.win { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .badge.loss { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+    .badge.blue { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .check-item.done span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--emerald);
+      width: 0%;
+      transition: width 0.2s;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: rgba(11, 17, 32, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px var(--safe-right) calc(6px + var(--safe-bottom)) var(--safe-left);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .nav-btn .ico { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--blue); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      max-width: 400px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 210px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="brand">
+      <img src="apple-touch-icon.png" alt="PistaLog" class="brand-icon">
+      <span>PistaLog</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-sm" onclick="exportCSVs()" title="Descargar CSV para Google Drive">CSV</button>
+      <button class="btn-sm" onclick="openModal('settingsModal')" title="Copia de seguridad JSON">Backup</button>
+      <button class="btn-sm accent" onclick="openModal('installModal')">Instalar</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: INICIO / EVOLUCIÓN -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Entrenos</div>
+          <div class="value" id="kpiTrainings">0</div>
+          <div class="sub" id="kpiLastFeel">Sin registros</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Balance V / D</div>
+          <div class="value" id="kpiWD">0 / 0</div>
+          <div class="sub" id="kpiWinRate">0% victorias</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Poule (a 5)</div>
+          <div class="value" id="kpiPoule">0%</div>
+          <div class="sub" id="kpiPouleCount">0 tiradas</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Directa (a 15)</div>
+          <div class="value" id="kpiDirecta">0%</div>
+          <div class="sub" id="kpiDirectaCount">0 tiradas</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Evolución (Cansancio, Sensaciones, Confianza)</h2>
+        <div class="chart-box">
+          <canvas id="evoChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Tareas pendientes para pista</h2>
+        <div id="pendingTasksList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ENTRENOS -->
+    <section id="tab-train" class="tab-panel">
+      <div class="card">
+        <h2>Nuevo entrenamiento</h2>
+        <div class="row-2">
+          <div>
+            <label class="field">Fecha</label>
+            <input type="date" id="trDate">
+          </div>
+          <div>
+            <label class="field">Duración (min)</label>
+            <input type="number" id="trDuration" placeholder="90" min="10">
+          </div>
+        </div>
+
+        <label class="field">¿Qué hiciste en el entrenamiento?</label>
+        <textarea id="trWork" placeholder="Trabajo de piernas, acciones al brazo, asaltos dirigidos..."></textarea>
+
+        <label class="field">Tareas para próximos entrenamientos</label>
+        <input type="text" id="trNext" placeholder="Ej: Practicar parada de sexta y respuesta al pie">
+
+        <label class="field">Cansancio (1 agotado → 5 fresco)</label>
+        <div class="emoji-scale" id="scaleFatigue">
+          <button type="button" class="emoji-btn" data-val="1">🥵<span>1</span></button>
+          <button type="button" class="emoji-btn" data-val="2">😫<span>2</span></button>
+          <button type="button" class="emoji-btn selected" data-val="3">😐<span>3</span></button>
+          <button type="button" class="emoji-btn" data-val="4">🙂<span>4</span></button>
+          <button type="button" class="emoji-btn" data-val="5">⚡<span>5</span></button>
+        </div>
+
+        <label class="field">Sensaciones</label>
+        <div class="emoji-scale" id="scaleFeel">
+          <button type="button" class="emoji-btn" data-val="1">😖<span>1</span></button>
+          <button type="button" class="emoji-btn" data-val="2">😕<span>2</span></button>
+          <button type="button" class="emoji-btn selected" data-val="3">😐<span>3</span></button>
+          <button type="button" class="emoji-btn" data-val="4">😄<span>4</span></button>
+          <button type="button" class="emoji-btn" data-val="5">🔥<span>5</span></button>
+        </div>
+
+        <label class="field">Confianza</label>
+        <div class="emoji-scale" id="scaleConf">
+          <button type="button" class="emoji-btn" data-val="1">😟<span>1</span></button>
+          <button type="button" class="emoji-btn" data-val="2">😬<span>2</span></button>
+          <button type="button" class="emoji-btn selected" data-val="3">😌<span>3</span></button>
+          <button type="button" class="emoji-btn" data-val="4">💪<span>4</span></button>
+          <button type="button" class="emoji-btn" data-val="5">🏆<span>5</span></button>
+        </div>
+
+        <button class="btn-primary" onclick="saveTraining()">Guardar entrenamiento</button>
+      </div>
+
+      <div class="card">
+        <h2>Historial de entrenamientos</h2>
+        <div id="trainingList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RIVALES (SCOUTING) -->
+    <section id="tab-rivals" class="tab-panel">
+      <div class="card">
+        <h2>Registrar tirada / rival</h2>
+        <label class="field">Nombre del rival</label>
+        <input type="text" id="rvName" list="rivalSuggestions" placeholder="Ej: Marc Pérez">
+        <datalist id="rivalSuggestions"></datalist>
+
+        <div class="row-2">
+          <div>
+            <label class="field">Mano hábil</label>
+            <select id="rvHand">
+              <option value="Diestro">Diestro</option>
+              <option value="Zurdo">Zurdo</option>
+            </select>
+          </div>
+          <div>
+            <label class="field">Empuñadura</label>
+            <select id="rvGrip">
+              <option value="Francesa">Francesa</option>
+              <option value="Anatómica">Anatómica</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label class="field">Tipo de tirada</label>
+            <select id="rvType">
+              <option value="Poule">Poule (a 5)</option>
+              <option value="Directa">Directa (a 15)</option>
+              <option value="Entreno">Entreno</option>
+            </select>
+          </div>
+          <div>
+            <label class="field">Fecha</label>
+            <input type="date" id="rvDate">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label class="field">Mis tocados</label>
+            <input type="number" id="rvMyScore" min="0" max="15" placeholder="5">
+          </div>
+          <div>
+            <label class="field">Sus tocados</label>
+            <input type="number" id="rvOppScore" min="0" max="15" placeholder="3">
+          </div>
+        </div>
+
+        <label class="field">Etiquetas rápidas (toca para marcar)</label>
+        <div class="tags-wrap" id="rvTagsWrap"></div>
+
+        <label class="field">Notas (movimientos y qué me funcionó)</label>
+        <textarea id="rvNotes" placeholder="Qué acciones repite, distancia y cómo hacerle puntos..."></textarea>
+
+        <button class="btn-primary" onclick="saveBout()">Guardar tirada</button>
+      </div>
+
+      <div class="card">
+        <h2>Buscar rivales</h2>
+        <input type="text" id="filterSearch" placeholder="Buscar por nombre o nota..." oninput="renderRivals()">
+        <div class="row-2" style="margin-top:8px;">
+          <select id="filterHand" onchange="renderRivals()">
+            <option value="">Todas las manos</option>
+            <option value="Diestro">Diestro</option>
+            <option value="Zurdo">Zurdo</option>
+          </select>
+          <select id="filterGrip" onchange="renderRivals()">
+            <option value="">Todas empuñaduras</option>
+            <option value="Francesa">Francesa</option>
+            <option value="Anatómica">Anatómica</option>
+          </select>
+        </div>
+        <div id="rivalsList" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MATERIAL & CHECKLIST -->
+    <section id="tab-gear" class="tab-panel">
+      <div class="card">
+        <h2>
+          <span>Checklist de competición</span>
+          <button class="btn-sm" onclick="resetChecklist()">Reset</button>
+        </h2>
+        <div class="progress-bar"><div class="progress-fill" id="checkProgress"></div></div>
+        <div id="checklistWrap"></div>
+      </div>
+
+      <div class="card">
+        <h2>Material (espadas, pasantes, equipo)</h2>
+        <div class="row-2">
+          <input type="text" id="gearName" placeholder="Ej: Espada #1 (BF)">
+          <select id="gearStatus">
+            <option value="OK">OK</option>
+            <option value="Revisar">Revisar</option>
+            <option value="Averiada">Averiada</option>
+          </select>
+        </div>
+        <input type="text" id="gearNote" placeholder="Nota (ej: punta cambiada, cable flojo)" style="margin-top:8px;">
+        <button class="btn-primary" onclick="saveGear()">Añadir material</button>
+        <div id="gearList" style="margin-top:12px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <span class="ico">📊</span><span>Inicio</span>
+    </button>
+    <button class="nav-btn" data-tab="train" onclick="switchTab('train')">
+      <span class="ico">🤺</span><span>Entrenos</span>
+    </button>
+    <button class="nav-btn" data-tab="rivals" onclick="switchTab('rivals')">
+      <span class="ico">🎯</span><span>Rivales</span>
+    </button>
+    <button class="nav-btn" data-tab="gear" onclick="switchTab('gear')">
+      <span class="ico">🎒</span><span>Material</span>
+    </button>
+  </nav>
+
+  <!-- Modal Instalar en iPhone -->
+  <div class="modal-backdrop" id="installModal" onclick="closeModalOutside(event, 'installModal')">
+    <div class="modal">
+      <h2 style="margin-top:0;">Instalar en tu iPhone</h2>
+      <p class="muted" style="font-size:13px; line-height:1.5;">
+        1. Abre la URL <strong>https://</strong> de tu GitHub Pages directamente en <strong>Safari</strong>.<br><br>
+        2. Toca el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba) en la barra inferior.<br><br>
+        3. Desliza y pulsa <strong>Añadir a pantalla de inicio</strong>.<br><br>
+        4. Pulsa <strong>Añadir</strong>. Aparecerá el icono de PistaLog y se abrirá a pantalla completa sin barras del navegador.
+      </p>
+      <button class="btn-primary" onclick="closeModal('installModal')">Entendido</button>
+    </div>
+  </div>
+
+  <!-- Modal Backup JSON -->
+  <div class="modal-backdrop" id="settingsModal" onclick="closeModalOutside(event, 'settingsModal')">
+    <div class="modal">
+      <h2 style="margin-top:0;">Copia de seguridad (JSON)</h2>
+      <p class="muted" style="font-size:13px;">Guarda tus datos antes de cambiar de navegador o dominio, o exporta CSV desde la cabecera para subir a Google Drive / Sheets.</p>
+      <button class="btn-primary" onclick="exportJSON()">Descargar copia JSON</button>
+      <label class="field" style="margin-top:14px;">Importar copia JSON</label>
+      <input type="file" id="importJsonInput" accept="application/json" onchange="importJSON(event)">
+      <button class="btn-secondary" style="width:100%; margin-top:12px;" onclick="closeModal('settingsModal')">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'pistalog_espada_v1';
+    const TACTICAL_TAGS = [
+      'Defensivo', 'Ofensivo', 'Mucha flecha', 'Buena contra-ofensiva',
+      'Ataque al pie', 'Busca brazo', 'Juego de hoja', 'Distancia corta', 'Nervioso al final'
+    ];
+    const DEFAULT_CHECKLIST = [
+      { id: 'c1', text: 'Careta (revisar goma y red)', done: false },
+      { id: 'c2', text: 'Mínimo 2–3 espadas probadas', done: false },
+      { id: 'c3', text: '2 pasantes funcionando', done: false },
+      { id: 'c4', text: 'Chaquetilla y pantalón', done: false },
+      { id: 'c5', text: 'Protector pectoral / axilar', done: false },
+      { id: 'c6', text: 'Guante y calcetines largos', done: false },
+      { id: 'c7', text: 'Zapatillas de pista', done: false },
+      { id: 'c8', text: 'Kit de puntas, tornillos y destornillador', done: false },
+      { id: 'c9', text: 'Licencia / DNI y agua', done: false },
+      { id: 'c10', text: 'Ropa seca y snack', done: false }
+    ];
+
+    let state = loadState();
+    let selectedTags = new Set();
+    let scales = { fatigue: 3, feel: 3, conf: 3 };
+    let evoChart = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            trainings: parsed.trainings || [],
+            bouts: parsed.bouts || [],
+            tasks: parsed.tasks || [],
+            gear: parsed.gear || [],
+            checklist: parsed.checklist || DEFAULT_CHECKLIST
+          };
+        }
+      } catch (e) {}
+      return {
+        trainings: [],
+        bouts: [],
+        tasks: [],
+        gear: [],
+        checklist: DEFAULT_CHECKLIST
+      };
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function initScales() {
+      [
+        { id: 'scaleFatigue', key: 'fatigue' },
+        { id: 'scaleFeel', key: 'feel' },
+        { id: 'scaleConf', key: 'conf' }
+      ].forEach(({ id, key }) => {
+        const wrap = document.getElementById(id);
+        wrap.querySelectorAll('.emoji-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            wrap.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            scales[key] = parseInt(btn.dataset.val, 10);
+          });
+        });
+      });
+    }
+
+    function initTags() {
+      const wrap = document.getElementById('rvTagsWrap');
+      wrap.innerHTML = '';
+      TACTICAL_TAGS.forEach(tag => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'tag';
+        el.textContent = tag;
+        el.onclick = () => {
+          if (selectedTags.has(tag)) {
+            selectedTags.delete(tag);
+            el.classList.remove('active');
+          } else {
+            selectedTags.add(tag);
+            el.classList.add('active');
+          }
+        };
+        wrap.appendChild(el);
+      });
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelector('.nav-btn[data-tab="' + tab + '"]').classList.add('active');
+      if (tab === 'home') renderHome();
+    }
+
+    function saveTraining() {
+      const date = document.getElementById('trDate').value || todayISO();
+      const duration = parseInt(document.getElementById('trDuration').value, 10) || 60;
+      const work = document.getElementById('trWork').value.trim();
+      const next = document.getElementById('trNext').value.trim();
+      if (!work) { alert('Añade qué hiciste en el entrenamiento.'); return; }
+
+      state.trainings.unshift({
+        id: 't_' + Date.now(),
+        date, duration, work, next,
+        fatigue: scales.fatigue,
+        feel: scales.feel,
+        conf: scales.conf
+      });
+
+      if (next) {
+        state.tasks.unshift({ id: 'tk_' + Date.now(), text: next, done: false });
+      }
+
+      document.getElementById('trWork').value = '';
+      document.getElementById('trNext').value = '';
+      persist();
+      renderAll();
+    }
+
+    function deleteTraining(id) {
+      state.trainings = state.trainings.filter(t => t.id !== id);
+      persist();
+      renderAll();
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) t.done = !t.done;
+      persist();
+      renderHome();
+    }
+
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      persist();
+      renderHome();
+    }
+
+    function saveBout() {
+      const name = document.getElementById('rvName').value.trim();
+      const hand = document.getElementById('rvHand').value;
+      const grip = document.getElementById('rvGrip').value;
+      const type = document.getElementById('rvType').value;
+      const date = document.getElementById('rvDate').value || todayISO();
+      const myScore = parseInt(document.getElementById('rvMyScore').value, 10);
+      const oppScore = parseInt(document.getElementById('rvOppScore').value, 10);
+      const notes = document.getElementById('rvNotes').value.trim();
+
+      if (!name) { alert('Indica el nombre del rival.'); return; }
+      if (isNaN(myScore) || isNaN(oppScore)) { alert('Indica el marcador de la tirada.'); return; }
+
+      state.bouts.unshift({
+        id: 'b_' + Date.now(),
+        name, hand, grip, type, date, myScore, oppScore,
+        win: myScore > oppScore,
+        tags: Array.from(selectedTags),
+        notes
+      });
+
+      document.getElementById('rvMyScore').value = '';
+      document.getElementById('rvOppScore').value = '';
+      document.getElementById('rvNotes').value = '';
+      selectedTags.clear();
+      document.querySelectorAll('#rvTagsWrap .tag').forEach(el => el.classList.remove('active'));
+      persist();
+      renderAll();
+    }
+
+    function deleteBout(id) {
+      state.bouts = state.bouts.filter(b => b.id !== id);
+      persist();
+      renderAll();
+    }
+
+    function saveGear() {
+      const name = document.getElementById('gearName').value.trim();
+      const status = document.getElementById('gearStatus').value;
+      const note = document.getElementById('gearNote').value.trim();
+      if (!name) return;
+      state.gear.unshift({ id: 'g_' + Date.now(), name, status, note });
+      document.getElementById('gearName').value = '';
+      document.getElementById('gearNote').value = '';
+      persist();
+      renderGear();
+    }
+
+    function deleteGear(id) {
+      state.gear = state.gear.filter(g => g.id !== id);
+      persist();
+      renderGear();
+    }
+
+    function toggleCheck(id) {
+      const item = state.checklist.find(c => c.id === id);
+      if (item) item.done = !item.done;
+      persist();
+      renderGear();
+    }
+
+    function resetChecklist() {
+      state.checklist.forEach(c => c.done = false);
+      persist();
+      renderGear();
+    }
+
+    function renderHome() {
+      document.getElementById('kpiTrainings').textContent = state.trainings.length;
+      if (state.trainings.length) {
+        const last = state.trainings[0];
+        document.getElementById('kpiLastFeel').textContent = `Último: ${last.feel}/5 sensaciones`;
+      } else {
+        document.getElementById('kpiLastFeel').textContent = 'Sin registros';
+      }
+
+      const wins = state.bouts.filter(b => b.win).length;
+      const losses = state.bouts.length - wins;
+      const wr = state.bouts.length ? Math.round((wins / state.bouts.length) * 100) : 0;
+      document.getElementById('kpiWD').textContent = `${wins} / ${losses}`;
+      document.getElementById('kpiWinRate').textContent = `${wr}% victorias`;
+
+      const poules = state.bouts.filter(b => b.type === 'Poule');
+      const pouleWR = poules.length ? Math.round((poules.filter(b => b.win).length / poules.length) * 100) : 0;
+      document.getElementById('kpiPoule').textContent = `${pouleWR}%`;
+      document.getElementById('kpiPouleCount').textContent = `${poules.length} tiradas`;
+
+      const directas = state.bouts.filter(b => b.type === 'Directa');
+      const dirWR = directas.length ? Math.round((directas.filter(b => b.win).length / directas.length) * 100) : 0;
+      document.getElementById('kpiDirecta').textContent = `${dirWR}%`;
+      document.getElementById('kpiDirectaCount').textContent = `${directas.length} tiradas`;
+
+      const tasksWrap = document.getElementById('pendingTasksList');
+      if (!state.tasks.length) {
+        tasksWrap.innerHTML = '<div class="muted">No hay tareas pendientes. Añádelas desde Entrenos.</div>';
+      } else {
+        tasksWrap.innerHTML = state.tasks.map(t => `
+          <div class="check-item ${t.done ? 'done' : ''}">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')">
+            <span style="flex:1; font-size:14px;">${escapeHTML(t.text)}</span>
+            <button class="btn-danger" onclick="deleteTask('${t.id}')">×</button>
+          </div>
+        `).join('');
+      }
+
+      renderChart();
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('evoChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+      const recent = [...state.trainings].slice(0, 12).reverse();
+      const labels = recent.map(t => t.date.slice(5));
+      if (evoChart) evoChart.destroy();
+      evoChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels.length ? labels : ['Sin datos'],
+          datasets: [
+            { label: 'Cansancio', data: recent.map(t => t.fatigue), borderColor: '#f59e0b', tension: 0.3 },
+            { label: 'Sensaciones', data: recent.map(t => t.feel), borderColor: '#3b82f6', tension: 0.3 },
+            { label: 'Confianza', data: recent.map(t => t.conf), borderColor: '#10b981', tension: 0.3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 1, max: 5, ticks: { stepSize: 1, color: '#94a3b8' }, grid: { color: '#253456' } },
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+          },
+          plugins: {
+            legend: { labels: { color: '#e2e8f0', boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderTrainings() {
+      const wrap = document.getElementById('trainingList');
+      if (!state.trainings.length) {
+        wrap.innerHTML = '<div class="muted">Todavía no has registrado entrenamientos.</div>';
+        return;
+      }
+      wrap.innerHTML = state.trainings.map(t => `
+        <div class="list-item">
+          <div class="item-top">
+            <strong>${escapeHTML(t.date)} · ${t.duration} min</strong>
+            <button class="btn-danger" onclick="deleteTraining('${t.id}')">Borrar</button>
+          </div>
+          <div style="font-size:14px; margin-bottom:6px;">${escapeHTML(t.work)}</div>
+          <div class="muted">
+            Cansancio: <strong>${t.fatigue}/5</strong> · Sensaciones: <strong>${t.feel}/5</strong> · Confianza: <strong>${t.conf}/5</strong>
+          </div>
+          ${t.next ? `<div class="muted" style="margin-top:4px; color:#93c5fd;">Próximo: ${escapeHTML(t.next)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderRivals() {
+      const names = [...new Set(state.bouts.map(b => b.name))];
+      document.getElementById('rivalSuggestions').innerHTML = names.map(n => `<option value="${escapeHTML(n)}">`).join('');
+
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const fh = document.getElementById('filterHand').value;
+      const fg = document.getElementById('filterGrip').value;
+
+      const filtered = state.bouts.filter(b => {
+        const matchQ = !q || b.name.toLowerCase().includes(q) || (b.notes || '').toLowerCase().includes(q);
+        const matchH = !fh || b.hand === fh;
+        const matchG = !fg || b.grip === fg;
+        return matchQ && matchH && matchG;
+      });
+
+      const wrap = document.getElementById('rivalsList');
+      if (!filtered.length) {
+        wrap.innerHTML = '<div class="muted">No hay tiradas que coincidan con el filtro.</div>';
+        return;
+      }
+
+      wrap.innerHTML = filtered.map(b => `
+        <div class="list-item">
+          <div class="item-top">
+            <strong>${escapeHTML(b.name)}</strong>
+            <span class="badge ${b.win ? 'win' : 'loss'}">${b.myScore} - ${b.oppScore}</span>
+          </div>
+          <div class="muted" style="margin-bottom:5px;">
+            ${escapeHTML(b.date)} · ${escapeHTML(b.type)} · ${escapeHTML(b.hand)} · ${escapeHTML(b.grip)}
+          </div>
+          ${b.tags && b.tags.length ? `<div style="margin-bottom:5px;">${b.tags.map(tg => `<span class="badge blue" style="margin-right:4px; margin-bottom:3px;">${escapeHTML(tg)}</span>`).join('')}</div>` : ''}
+          ${b.notes ? `<div style="font-size:13px; margin-bottom:6px;">${escapeHTML(b.notes)}</div>` : ''}
+          <button class="btn-danger" onclick="deleteBout('${b.id}')">Borrar</button>
+        </div>
+      `).join('');
+    }
+
+    function renderGear() {
+      const doneCount = state.checklist.filter(c => c.done).length;
+      const pct = state.checklist.length ? Math.round((doneCount / state.checklist.length) * 100) : 0;
+      document.getElementById('checkProgress').style.width = pct + '%';
+
+      document.getElementById('checklistWrap').innerHTML = state.checklist.map(c => `
+        <div class="check-item ${c.done ? 'done' : ''}" onclick="toggleCheck('${c.id}')">
+          <input type="checkbox" ${c.done ? 'checked' : ''} onclick="event.stopPropagation(); toggleCheck('${c.id}')">
+          <span style="font-size:14px;">${escapeHTML(c.text)}</span>
+        </div>
+      `).join('');
+
+      const gWrap = document.getElementById('gearList');
+      if (!state.gear.length) {
+        gWrap.innerHTML = '<div class="muted">Sin material registrado.</div>';
+        return;
+      }
+      gWrap.innerHTML = state.gear.map(g => `
+        <div class="list-item">
+          <div class="item-top">
+            <strong>${escapeHTML(g.name)}</strong>
+            <span class="badge ${g.status === 'OK' ? 'win' : 'loss'}">${escapeHTML(g.status)}</span>
+          </div>
+          ${g.note ? `<div class="muted" style="margin-bottom:4px;">${escapeHTML(g.note)}</div>` : ''}
+          <button class="btn-danger" onclick="deleteGear('${g.id}')">Borrar</button>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderHome();
+      renderTrainings();
+      renderRivals();
+      renderGear();
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function csvCell(v) {
+      return `"${String(v ?? '').replace(/"/g, '""')}"`;
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSVs() {
+      const trHeader = ['Fecha', 'Duracion_min', 'Trabajo', 'Proximas_tareas', 'Cansancio', 'Sensaciones', 'Confianza'];
+      const trRows = state.trainings.map(t =>
+        [t.date, t.duration, t.work, t.next, t.fatigue, t.feel, t.conf].map(csvCell).join(',')
+      );
+      downloadFile('PistaLog_Entrenos.csv', '﻿' + [trHeader.join(','), ...trRows].join('
+'), 'text/csv;charset=utf-8;');
+
+      const rvHeader = ['Fecha', 'Rival', 'Mano', 'Empunadura', 'Tipo', 'Mis_tocados', 'Sus_tocados', 'Resultado', 'Etiquetas', 'Notas'];
+      const rvRows = state.bouts.map(b =>
+        [b.date, b.name, b.hand, b.grip, b.type, b.myScore, b.oppScore, b.win ? 'Victoria' : 'Derrota', (b.tags || []).join(' | '), b.notes].map(csvCell).join(',')
+      );
+      setTimeout(() => {
+        downloadFile('PistaLog_Tiradas_Rivales.csv', '﻿' + [rvHeader.join(','), ...rvRows].join('
+'), 'text/csv;charset=utf-8;');
+      }, 300);
+    }
+
+    function exportJSON() {
+      downloadFile('PistaLog_Backup.json', JSON.stringify(state, null, 2), 'application/json');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = {
+            trainings: parsed.trainings || [],
+            bouts: parsed.bouts || [],
+            tasks: parsed.tasks || [],
+            gear: parsed.gear || [],
+            checklist: parsed.checklist || DEFAULT_CHECKLIST
+          };
+          persist();
+          renderAll();
+          closeModal('settingsModal');
+          alert('Copia restaurada correctamente.');
+        } catch (err) {
+          alert('Archivo JSON no válido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function closeModalOutside(e, id) { if (e.target.id === id) closeModal(id); }
+
+    document.getElementById('trDate').value = todayISO();
+    document.getElementById('rvDate').value = todayISO();
+    initScales();
+    initTags();
+    renderAll();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
