@@ -1094,16 +1094,14 @@
       const trRows = state.trainings.map(t =>
         [t.date, t.duration, t.work, t.next, t.fatigue, t.feel, t.conf].map(csvCell).join(',')
       );
-      downloadFile('PistaLog_Entrenos.csv', '﻿' + [trHeader.join(','), ...trRows].join('
-'), 'text/csv;charset=utf-8;');
+      downloadFile('PistaLog_Entrenos.csv', '\uFEFF' + [trHeader.join(','), ...trRows].join('\n'), 'text/csv;charset=utf-8;');
 
       const rvHeader = ['Fecha', 'Rival', 'Mano', 'Empunadura', 'Tipo', 'Mis_tocados', 'Sus_tocados', 'Resultado', 'Etiquetas', 'Notas'];
       const rvRows = state.bouts.map(b =>
         [b.date, b.name, b.hand, b.grip, b.type, b.myScore, b.oppScore, b.win ? 'Victoria' : 'Derrota', (b.tags || []).join(' | '), b.notes].map(csvCell).join(',')
       );
       setTimeout(() => {
-        downloadFile('PistaLog_Tiradas_Rivales.csv', '﻿' + [rvHeader.join(','), ...rvRows].join('
-'), 'text/csv;charset=utf-8;');
+        downloadFile('PistaLog_Tiradas_Rivales.csv', '\uFEFF' + [rvHeader.join(','), ...rvRows].join('\n'), 'text/csv;charset=utf-8;');
       }, 300);
     }
 
